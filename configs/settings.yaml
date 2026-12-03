@@ -1,0 +1,74 @@
+# SentinelAI-WAF runtime configuration
+# All thresholds and weights used by the detection pipeline live here so the
+# firewall can be re-tuned without touching source code.
+
+app:
+  name: "SentinelAI-WAF"
+  environment: "development"       # development | staging | production
+  api_host: "0.0.0.0"
+  api_port: 8000
+  enforce_mode: true                # if false, runs in "observe-only" mode
+
+paths:
+  model_dir: "models"
+  active_model_file: "models/sentinel_classifier.joblib"
+  label_encoder_file: "models/label_encoder.joblib"
+  feature_manifest_file: "models/feature_manifest.json"
+  baseline_stats_file: "models/anomaly_baseline.json"
+  synthetic_dataset_file: "datasets/synthetic_requests.csv"
+  database_file: "storage/sentinel.db"
+
+scoring:
+  # Weighted contribution of each sub-score toward the final 0-100 threat score.
+  # AI probability carries the most weight since it is the richest signal
+  # (a full class-probability distribution vs. a single rule hit), but
+  # heuristics/behaviour/reputation still meaningfully move the needle so a
+  # borderline AI call can be tipped either way by corroborating evidence.
+  weight_ai_probability: 0.60
+  weight_behaviour: 0.12
+  weight_heuristic: 0.20
+  weight_ip_reputation: 0.08
+
+decision_thresholds:
+  allow_max: 30
+  log_max: 60
+  captcha_max: 80
+  # anything above captcha_max => block
+
+rate_limiting:
+  window_seconds: 60
+  max_requests_per_window: 120
+  sliding_sub_windows: 6
+  burst_penalty: 15
+
+ip_reputation:
+  default_score: 0
+  violation_increment: 12
+  decay_per_hour: 4
+  max_score: 100
+
+heuristics:
+  sql_injection_weight: 25
+  xss_weight: 22
+  command_injection_weight: 28
+  path_traversal_weight: 20
+  rfi_lfi_weight: 24
+  scanner_ua_weight: 15
+
+model:
+  algorithm: "lightgbm"             # lightgbm | random_forest (fallback)
+  test_size: 0.2
+  random_state: 42
+  classes:
+    - "benign"
+    - "sql_injection"
+    - "xss"
+    - "command_injection"
+    - "path_traversal"
+    - "rfi"
+    - "lfi"
+    - "scanner_bot"
+
+dashboard:
+  refresh_seconds: 15
+  max_rows_displayed: 500

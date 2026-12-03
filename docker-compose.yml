@@ -1,0 +1,31 @@
+version: "3.9"
+
+services:
+  sentinel-api:
+    build: .
+    container_name: sentinel-ai-waf-api
+    ports:
+      - "8000:8000"
+    volumes:
+      - sentinel-data:/app/storage
+      - sentinel-models:/app/models
+    environment:
+      - SENTINEL_CONFIG_PATH=/app/configs/settings.yaml
+    restart: unless-stopped
+
+  sentinel-dashboard:
+    build: .
+    container_name: sentinel-ai-waf-dashboard
+    command: streamlit run dashboard/streamlit_app.py --server.port 8501 --server.address 0.0.0.0
+    ports:
+      - "8501:8501"
+    volumes:
+      - sentinel-data:/app/storage
+      - sentinel-models:/app/models
+    depends_on:
+      - sentinel-api
+    restart: unless-stopped
+
+volumes:
+  sentinel-data:
+  sentinel-models:

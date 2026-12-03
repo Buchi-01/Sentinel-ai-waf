@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+.venv/
+.venv*/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# generated artifacts (regeneratable via trainer / dataset generator)
+models/*.joblib
+models/*.json
+datasets/synthetic_requests.csv
+storage/*.db
+storage/logs/
+
+.env
+.DS_Store
+firebase_key.json
